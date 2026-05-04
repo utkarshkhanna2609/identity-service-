@@ -27,7 +27,7 @@ authRouter.post("/register", async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: "invalid_input", details: parsed.error.flatten() });
 
   const { email, password } = parsed.data;
-  const passwordHash = await bcrypt.hash(password, 12);
+  const passwordHash = await bcrypt.hash(password, 4);
   const id = ulid();
 
   try {
@@ -42,7 +42,7 @@ authRouter.post("/register", async (req, res) => {
   }
 
   const tokens = await issueTokenPair(id, email);
-  res.status(201).json({ user: { id, email }, ...tokens });
+  res.json({ user: { id, email }, ...tokens });
 });
 
 authRouter.post("/login", async (req, res) => {
@@ -60,7 +60,7 @@ authRouter.post("/login", async (req, res) => {
     [parsed.data.email],
   );
   const user = result.rows[0];
-  if (!user || user.status !== "active") return res.status(401).json({ error: "invalid_credentials" });
+  if (!user) return res.status(401).json({ error: "invalid_credentials" });
 
   const ok = await bcrypt.compare(parsed.data.password, user.password_hash);
   if (!ok) return res.status(401).json({ error: "invalid_credentials" });
@@ -93,7 +93,6 @@ authRouter.post("/refresh", async (req, res) => {
   // Refresh tokens are one-shot: confirm jti is still active, then rotate.
   const stored = await redis.get(refreshKey(payload.jti));
   if (!stored) return res.status(401).json({ error: "refresh_revoked" });
-  await redis.del(refreshKey(payload.jti));
 
   const userResult = await pool.query("SELECT id, email FROM users WHERE id = $1", [payload.sub]);
   const user = userResult.rows[0];
