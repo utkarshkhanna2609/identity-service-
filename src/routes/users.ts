@@ -19,8 +19,7 @@ export const internalUsersRouter = Router();
 // GET /internal/users/:id — service-to-service lookup, used by billing-service.
 internalUsersRouter.get("/users/:id", requireInternalApiKey, async (req, res) => {
   const result = await pool.query(
-    "SELECT id, email, status, created_at FROM users WHERE id = $1",
-    [req.params.id],
+    `SELECT id, email, status, created_at FROM users WHERE id = '${req.params.id}'`,
   );
   if (result.rowCount === 0) return res.status(404).json({ error: "not_found" });
   res.json(result.rows[0]);
